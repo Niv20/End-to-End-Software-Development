@@ -22,7 +22,7 @@ local repository (`~/.m2`) once on every computer. Run these commands from the r
 ```bash
 mvn install:install-file -Dfile=lib/model-2.0.jar -DgroupId=patmal.workshops -DartifactId=model -Dversion=2.0 -Dpackaging=jar -DgeneratePom=true
 mvn install:install-file -Dfile=lib/logic-2.0.jar -DgroupId=patmal.workshops -DartifactId=logic -Dversion=2.0 -Dpackaging=jar -DgeneratePom=true
-mvn install:install-file -Dfile=lib/workshop-tester-2.0.jar -DgroupId=patmal.workshops -DartifactId=workshop-tester -Dversion=2.0 -Dpackaging=jar -DgeneratePom=true
+mvn install:install-file -Dfile=lib/workshop-tester-3.0.jar -DgroupId=patmal.workshops -DartifactId=workshop-tester -Dversion=3.0 -Dpackaging=jar -DgeneratePom=true
 ```
 
 In PowerShell put every `-D...` argument in quotes, for example `"-Dfile=lib/model-2.0.jar"`.
@@ -63,7 +63,7 @@ The log level of our classes is `info` and can be changed, for example
 ## Run the tester by hand
 
 ```bash
-java -cp "lib/workshop-tester-2.0.jar:app/target/workshop-cli.jar" patmal.workshops.main.Main
+java -cp "lib/workshop-tester-3.0.jar:app/target/workshop-cli.jar" patmal.workshops.main.Main
 ```
 
 (On Windows use `;` instead of `:`.) The expected result is `RESULT: ALL OK`.

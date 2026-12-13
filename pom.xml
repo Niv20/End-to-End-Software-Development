@@ -24,7 +24,7 @@
 
         <!-- API jars and tester (installed manually, see README) -->
         <workshops.api.version>2.0</workshops.api.version>
-        <workshop.tester.version>2.0</workshop.tester.version>
+        <workshop.tester.version>3.0</workshop.tester.version>
 
         <!-- libraries -->
         <spring.version>6.2.19</spring.version>
