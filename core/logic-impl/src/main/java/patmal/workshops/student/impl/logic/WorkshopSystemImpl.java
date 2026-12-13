@@ -1,11 +1,7 @@
 package patmal.workshops.student.impl.logic;
 
 import java.io.File;
-import java.io.UncheckedIOException;
 import java.util.List;
-
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 import patmal.workshops.api.logic.WorkshopSystem;
 import patmal.workshops.api.model.Instructor;
@@ -17,8 +13,8 @@ import patmal.workshops.student.impl.repository.WorkshopRepository;
 
 /**
  * The implementation of WorkshopSystem. It holds no rules and no data: every call is passed to
- * the manager of its area (instructors, students, workshops, teams). The managers check the rules,
- * log what they do and keep the data in the repository.
+ * the manager of its area (instructors, students, workshops, teams, export and import). The managers
+ * check the rules, log what they do and keep the data in the repository.
  * <p>
  * An invalid operation throws IllegalArgumentException and leaves the system unchanged.
  * Person ids and e-mails, workshop names and team names are unique (an id belongs to a student
@@ -27,16 +23,14 @@ import patmal.workshops.student.impl.repository.WorkshopRepository;
  */
 public class WorkshopSystemImpl implements WorkshopSystem {
 
-    private static final Logger log = LogManager.getLogger(WorkshopSystemImpl.class);
-
     private final WorkshopRepository repository = new InMemoryWorkshopRepository();
     private final PersonValidator personValidator = new PersonValidator(repository);
     private final WorkshopManager workshopManager = new WorkshopManager(repository);
     private final InstructorManager instructorManager = new InstructorManager(repository, personValidator, workshopManager);
     private final StudentManager studentManager = new StudentManager(repository, personValidator);
     private final TeamManager teamManager = new TeamManager(repository, workshopManager);
-    private final JsonExporter jsonExporter = new JsonExporter(instructorManager, studentManager, teamManager);
-    private final CsvStudentImporter csvImporter = new CsvStudentImporter();
+    private final JsonExportManager jsonExportManager = new JsonExportManager(instructorManager, studentManager, teamManager);
+    private final CsvImportManager csvImportManager = new CsvImportManager(studentManager);
 
     @Override
     public Instructor createInstructor(String id, String name, String email) {
@@ -120,38 +114,21 @@ public class WorkshopSystemImpl implements WorkshopSystem {
 
     @Override
     public void exportInstructorsDataToJson(File targetFileName) {
-        export("instructors", targetFileName, () -> jsonExporter.exportInstructors(targetFileName));
+        jsonExportManager.exportInstructors(targetFileName);
     }
 
     @Override
     public void exportStudentsDataToJson(File targetFileName) {
-        export("students", targetFileName, () -> jsonExporter.exportStudents(targetFileName));
+        jsonExportManager.exportStudents(targetFileName);
     }
 
     @Override
     public void exportTeamsDataToJson(File targetFileName) {
-        export("teams", targetFileName, () -> jsonExporter.exportTeams(targetFileName));
+        jsonExportManager.exportTeams(targetFileName);
     }
 
     @Override
     public List<Student> importStudentDataFromFile(File source) {
-        try {
-            List<Student> students = csvImporter.importStudents(source, this);
-            log.info("Imported {} students from {}", students.size(), source);
-            return students;
-        } catch (IllegalArgumentException | UncheckedIOException e) {
-            log.warn("The import of students from {} stopped: {}", source, e.getMessage());
-            throw e;
-        }
-    }
-
-    private void export(String what, File target, Runnable writeFile) {
-        try {
-            writeFile.run();
-            log.info("Exported the {} to {}", what, target);
-        } catch (IllegalArgumentException | UncheckedIOException e) {
-            log.warn("The {} were not exported: {}", what, e.getMessage());
-            throw e;
-        }
+        return csvImportManager.importStudents(source);
     }
 }

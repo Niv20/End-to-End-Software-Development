@@ -14,16 +14,19 @@ import org.apache.commons.csv.CSVException;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-import patmal.workshops.api.logic.WorkshopSystem;
 import patmal.workshops.api.model.Student;
 
 /**
  * Reads students from a CSV file with the columns id, name, email.
- * Every line is registered with createStudent, so the same rules apply. The import stops at the
+ * Every line is created by the StudentManager, so the same rules apply. The import stops at the
  * first rejected line; the students of the lines before it stay registered.
  */
-class CsvStudentImporter {
+class CsvImportManager {
+
+    private static final Logger log = LogManager.getLogger(CsvImportManager.class);
 
     private static final List<String> HEADER = List.of("id", "name", "email");
     private static final String HEADER_LINE = String.join(",", HEADER);
@@ -33,13 +36,30 @@ class CsvStudentImporter {
             .setIgnoreSurroundingSpaces(true)
             .get();
 
-    List<Student> importStudents(File source, WorkshopSystem system) {
+    private final StudentManager studentManager;
+
+    CsvImportManager(StudentManager studentManager) {
+        this.studentManager = studentManager;
+    }
+
+    List<Student> importStudents(File source) {
+        try {
+            List<Student> students = readFile(source);
+            log.info("Imported {} students from {}", students.size(), source);
+            return students;
+        } catch (IllegalArgumentException | UncheckedIOException e) {
+            log.warn("The import of students from {} stopped: {}", source, e.getMessage());
+            throw e;
+        }
+    }
+
+    private List<Student> readFile(File source) {
         if (source == null) {
             throw new IllegalArgumentException("The source file must not be null");
         }
         try (Reader reader = Files.newBufferedReader(source.toPath(), StandardCharsets.UTF_8);
              CSVParser parser = FORMAT.parse(reader)) {
-            return readStudents(parser, system);
+            return readStudents(parser);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read the file " + source, e);
         } catch (UncheckedIOException e) {
@@ -52,7 +72,7 @@ class CsvStudentImporter {
         }
     }
 
-    private List<Student> readStudents(CSVParser parser, WorkshopSystem system) {
+    private List<Student> readStudents(CSVParser parser) {
         Iterator<CSVRecord> lines = parser.iterator();
         if (!lines.hasNext()) {
             throw new IllegalArgumentException("The file is empty, the header line " + HEADER_LINE + " is missing");
@@ -69,18 +89,18 @@ class CsvStudentImporter {
             if (isBlank(line)) {
                 continue;
             }
-            students.add(createStudent(line, parser.getCurrentLineNumber(), system));
+            students.add(createStudent(line, parser.getCurrentLineNumber()));
         }
         return students;
     }
 
-    private Student createStudent(CSVRecord line, long lineNumber, WorkshopSystem system) {
+    private Student createStudent(CSVRecord line, long lineNumber) {
         if (line.size() != HEADER.size()) {
             throw new IllegalArgumentException("Line " + lineNumber + ": expected " + HEADER.size()
                     + " values but found " + line.size());
         }
         try {
-            return system.createStudent(line.get(0), line.get(1), line.get(2));
+            return studentManager.create(line.get(0), line.get(1), line.get(2));
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Line " + lineNumber + ": " + e.getMessage(), e);
         }

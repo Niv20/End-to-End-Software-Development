@@ -11,6 +11,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 
@@ -25,15 +28,16 @@ import patmal.workshops.api.model.Workshop;
  * The records at the end describe the JSON documents. Each document is a tree: an object
  * never points back to one of its ancestors, so there are no cycles.
  */
-class JsonExporter {
+class JsonExportManager {
 
+    private static final Logger log = LogManager.getLogger(JsonExportManager.class);
     private static final ObjectMapper MAPPER = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
 
     private final InstructorManager instructorManager;
     private final StudentManager studentManager;
     private final TeamManager teamManager;
 
-    JsonExporter(InstructorManager instructorManager, StudentManager studentManager, TeamManager teamManager) {
+    JsonExportManager(InstructorManager instructorManager, StudentManager studentManager, TeamManager teamManager) {
         this.instructorManager = instructorManager;
         this.studentManager = studentManager;
         this.teamManager = teamManager;
@@ -49,7 +53,7 @@ class JsonExporter {
             }
             result.add(new InstructorJson(instructor.getId(), instructor.getName(), instructor.getEmail(), workshops));
         }
-        write(result, target);
+        export("instructors", result, target);
     }
 
     void exportStudents(File target) {
@@ -67,7 +71,7 @@ class JsonExporter {
                     : new StudentTeamJson(team.getId(), team.getName(), studentIds(team), workshopJson(team.getWorkshop()));
             result.add(new StudentJson(student.getId(), student.getName(), student.getEmail(), teamJson));
         }
-        write(result, target);
+        export("students", result, target);
     }
 
     void exportTeams(File target) {
@@ -75,7 +79,7 @@ class JsonExporter {
         for (Team team : teamManager.getAll()) {
             result.add(new TeamJson(team.getId(), team.getName(), studentsJson(team), workshopJson(team.getWorkshop())));
         }
-        write(result, target);
+        export("teams", result, target);
     }
 
     private List<TeamWithStudentsJson> teamsJson(Workshop workshop) {
@@ -110,6 +114,16 @@ class JsonExporter {
 
     private static PersonJson personJson(Person person) {
         return new PersonJson(person.getId(), person.getName(), person.getEmail());
+    }
+
+    private static void export(String what, Object data, File target) {
+        try {
+            write(data, target);
+            log.info("Exported the {} to {}", what, target);
+        } catch (IllegalArgumentException | UncheckedIOException e) {
+            log.warn("The {} were not exported: {}", what, e.getMessage());
+            throw e;
+        }
     }
 
     // An existing file is overwritten, a missing file is created. The folder is not created.
