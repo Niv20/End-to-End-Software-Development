@@ -16,6 +16,8 @@ import patmal.workshops.api.model.Team;
 import patmal.workshops.api.model.Workshop;
 import patmal.workshops.student.impl.model.InstructorImpl;
 import patmal.workshops.student.impl.model.WorkshopImpl;
+import patmal.workshops.student.impl.repository.InMemoryWorkshopRepository;
+import patmal.workshops.student.impl.repository.WorkshopRepository;
 
 /**
  * The in-memory implementation of WorkshopSystem. Each area (instructors, students, workshops,
@@ -31,10 +33,11 @@ public class WorkshopSystemImpl implements WorkshopSystem {
 
     private static final Logger log = LogManager.getLogger(WorkshopSystemImpl.class);
 
-    private final InstructorManager instructorManager = new InstructorManager();
-    private final StudentManager studentManager = new StudentManager();
-    private final WorkshopManager workshopManager = new WorkshopManager();
-    private final TeamManager teamManager = new TeamManager(studentManager);
+    private final WorkshopRepository repository = new InMemoryWorkshopRepository();
+    private final InstructorManager instructorManager = new InstructorManager(repository);
+    private final StudentManager studentManager = new StudentManager(repository);
+    private final WorkshopManager workshopManager = new WorkshopManager(repository);
+    private final TeamManager teamManager = new TeamManager(repository);
     private final JsonExporter jsonExporter = new JsonExporter(instructorManager, studentManager, teamManager);
     private final CsvStudentImporter csvImporter = new CsvStudentImporter();
 

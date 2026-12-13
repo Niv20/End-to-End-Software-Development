@@ -1,32 +1,26 @@
 package patmal.workshops.student.impl.logic;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import patmal.workshops.api.model.Student;
 import patmal.workshops.api.model.Team;
 import patmal.workshops.student.impl.model.StudentImpl;
 import patmal.workshops.student.impl.model.TeamImpl;
 import patmal.workshops.student.impl.model.WorkshopImpl;
+import patmal.workshops.student.impl.repository.WorkshopRepository;
 
 class TeamManager {
 
-    // LinkedHashMap keeps the teams in the order they were created
-    private final Map<Integer, TeamImpl> teams = new LinkedHashMap<>();
-    private final StudentManager studentManager;
+    private final WorkshopRepository repository;
 
-    // The id that the next new team will get
-    private int nextId = 1;
-
-    TeamManager(StudentManager studentManager) {
-        this.studentManager = studentManager;
+    TeamManager(WorkshopRepository repository) {
+        this.repository = repository;
     }
 
     TeamImpl create(String name, WorkshopImpl workshop, List<String> members) {
         Checks.requireText(name, "team name");
-        for (TeamImpl existing : teams.values()) {
+        for (TeamImpl existing : repository.findAllTeams()) {
             if (Checks.sameText(existing.getName(), name)) {
                 throw new IllegalArgumentException("A team named " + existing.getName() + " already exists");
             }
@@ -34,27 +28,26 @@ class TeamManager {
         List<StudentImpl> teamStudents = findMembers(members);
 
         // The team is valid - create it and update both sides of the relation
-        TeamImpl team = new TeamImpl(nextId, name, workshop);
-        nextId++;
+        TeamImpl team = new TeamImpl(repository.nextTeamId(), name, workshop);
         for (StudentImpl student : teamStudents) {
             team.addStudent(student);
             student.setTeam(team);
         }
-        teams.put(team.getId(), team);
+        repository.saveTeam(team);
         return team;
     }
 
     TeamImpl get(Integer id) {
-        return teams.get(id);
+        return repository.findTeam(id);
     }
 
     List<Team> getAll() {
-        return new ArrayList<>(teams.values());
+        return new ArrayList<>(repository.findAllTeams());
     }
 
     List<Team> getTeamsOfWorkshop(Integer workshopId) {
         List<Team> result = new ArrayList<>();
-        for (TeamImpl team : teams.values()) {
+        for (TeamImpl team : repository.findAllTeams()) {
             if (team.getWorkshop().getId().equals(workshopId)) {
                 result.add(team);
             }
@@ -77,7 +70,7 @@ class TeamManager {
         }
         List<StudentImpl> teamStudents = new ArrayList<>();
         for (String studentId : members) {
-            StudentImpl student = studentManager.get(studentId);
+            StudentImpl student = repository.findStudent(studentId);
             if (student == null) {
                 throw new IllegalArgumentException("There is no student with id " + studentId);
             }

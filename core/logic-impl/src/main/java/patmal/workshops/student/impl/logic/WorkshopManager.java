@@ -1,40 +1,38 @@
 package patmal.workshops.student.impl.logic;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import patmal.workshops.api.model.Workshop;
 import patmal.workshops.student.impl.model.WorkshopImpl;
+import patmal.workshops.student.impl.repository.WorkshopRepository;
 
 class WorkshopManager {
 
-    // LinkedHashMap keeps the workshops in the order they were created
-    private final Map<Integer, WorkshopImpl> workshops = new LinkedHashMap<>();
+    private final WorkshopRepository repository;
 
-    // The id that the next new workshop will get
-    private int nextId = 1;
+    WorkshopManager(WorkshopRepository repository) {
+        this.repository = repository;
+    }
 
     WorkshopImpl create(String name, String description) {
         Checks.requireText(name, "workshop name");
-        for (WorkshopImpl existing : workshops.values()) {
+        for (WorkshopImpl existing : repository.findAllWorkshops()) {
             if (Checks.sameText(existing.getName(), name)) {
                 throw new IllegalArgumentException("A workshop named " + existing.getName() + " already exists");
             }
         }
-        WorkshopImpl workshop = new WorkshopImpl(nextId, name, description);
-        workshops.put(workshop.getId(), workshop);
-        nextId++;
+        WorkshopImpl workshop = new WorkshopImpl(repository.nextWorkshopId(), name, description);
+        repository.saveWorkshop(workshop);
         return workshop;
     }
 
     WorkshopImpl get(Integer id) {
-        return workshops.get(id);
+        return repository.findWorkshop(id);
     }
 
     List<Workshop> getAll() {
-        return new ArrayList<>(workshops.values());
+        return new ArrayList<>(repository.findAllWorkshops());
     }
 
     // Finds our own object with the same id, so that we can update it
@@ -42,7 +40,7 @@ class WorkshopManager {
         if (workshop == null) {
             throw new IllegalArgumentException("The workshop must not be null");
         }
-        WorkshopImpl found = workshops.get(workshop.getId());
+        WorkshopImpl found = repository.findWorkshop(workshop.getId());
         if (found == null) {
             throw new IllegalArgumentException("There is no workshop with id " + workshop.getId());
         }
