@@ -3,13 +3,14 @@ package patmal.workshops.student.impl.logic;
 import java.io.File;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
 import patmal.workshops.api.logic.WorkshopSystem;
 import patmal.workshops.api.model.Instructor;
 import patmal.workshops.api.model.Student;
 import patmal.workshops.api.model.Team;
 import patmal.workshops.api.model.Workshop;
-import patmal.workshops.student.impl.repository.InMemoryWorkshopRepository;
-import patmal.workshops.student.impl.repository.WorkshopRepository;
 
 /**
  * The implementation of WorkshopSystem. It holds no rules and no data: every call is passed to
@@ -21,16 +22,27 @@ import patmal.workshops.student.impl.repository.WorkshopRepository;
  * or to an instructor, not to both). Names and e-mails are compared ignoring case and the
  * spaces at the start and the end.
  */
-public class WorkshopSystemImpl implements WorkshopSystem {
+@Component
+class WorkshopSystemImpl implements WorkshopSystem {
 
-    private final WorkshopRepository repository = new InMemoryWorkshopRepository();
-    private final PersonValidator personValidator = new PersonValidator(repository);
-    private final WorkshopManager workshopManager = new WorkshopManager(repository);
-    private final InstructorManager instructorManager = new InstructorManager(repository, personValidator, workshopManager);
-    private final StudentManager studentManager = new StudentManager(repository, personValidator);
-    private final TeamManager teamManager = new TeamManager(repository, workshopManager);
-    private final JsonExportManager jsonExportManager = new JsonExportManager(instructorManager, studentManager, teamManager);
-    private final CsvImportManager csvImportManager = new CsvImportManager(studentManager);
+    private final InstructorManager instructorManager;
+    private final StudentManager studentManager;
+    private final WorkshopManager workshopManager;
+    private final TeamManager teamManager;
+    private final JsonExportManager jsonExportManager;
+    private final CsvImportManager csvImportManager;
+
+    @Autowired
+    WorkshopSystemImpl(InstructorManager instructorManager, StudentManager studentManager,
+                       WorkshopManager workshopManager, TeamManager teamManager,
+                       JsonExportManager jsonExportManager, CsvImportManager csvImportManager) {
+        this.instructorManager = instructorManager;
+        this.studentManager = studentManager;
+        this.workshopManager = workshopManager;
+        this.teamManager = teamManager;
+        this.jsonExportManager = jsonExportManager;
+        this.csvImportManager = csvImportManager;
+    }
 
     @Override
     public Instructor createInstructor(String id, String name, String email) {

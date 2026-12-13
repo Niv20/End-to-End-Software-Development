@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import patmal.workshops.api.model.Student;
 import patmal.workshops.api.model.Team;
@@ -15,6 +17,7 @@ import patmal.workshops.student.impl.model.TeamImpl;
 import patmal.workshops.student.impl.model.WorkshopImpl;
 import patmal.workshops.student.impl.repository.WorkshopRepository;
 
+@Component
 class TeamManager {
 
     private static final Logger log = LogManager.getLogger(TeamManager.class);
@@ -22,6 +25,7 @@ class TeamManager {
     private final WorkshopRepository repository;
     private final WorkshopManager workshopManager;
 
+    @Autowired
     TeamManager(WorkshopRepository repository, WorkshopManager workshopManager) {
         this.repository = repository;
         this.workshopManager = workshopManager;

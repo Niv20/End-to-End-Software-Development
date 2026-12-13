@@ -3,6 +3,9 @@ package patmal.workshops.student.impl.logic;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
 import patmal.workshops.api.model.Person;
 import patmal.workshops.student.impl.repository.WorkshopRepository;
 
@@ -10,10 +13,12 @@ import patmal.workshops.student.impl.repository.WorkshopRepository;
  * The rules for a new person, used for instructors and for students alike:
  * an id and an e-mail can belong to only one person.
  */
+@Component
 class PersonValidator {
 
     private final WorkshopRepository repository;
 
+    @Autowired
     PersonValidator(WorkshopRepository repository) {
         this.repository = repository;
     }

@@ -11,11 +11,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import patmal.workshops.api.model.Instructor;
 import patmal.workshops.api.model.Person;
@@ -28,6 +29,7 @@ import patmal.workshops.api.model.Workshop;
  * The records at the end describe the JSON documents. Each document is a tree: an object
  * never points back to one of its ancestors, so there are no cycles.
  */
+@Component
 class JsonExportManager {
 
     private static final Logger log = LogManager.getLogger(JsonExportManager.class);
@@ -37,6 +39,7 @@ class JsonExportManager {
     private final StudentManager studentManager;
     private final TeamManager teamManager;
 
+    @Autowired
     JsonExportManager(InstructorManager instructorManager, StudentManager studentManager, TeamManager teamManager) {
         this.instructorManager = instructorManager;
         this.studentManager = studentManager;

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The level of our own classes can be changed with -Dworkshop.log.level=warn (or debug, error, off) -->
+<!-- The level of our own classes can be changed with -Dworkshop.log.level=warn (or debug, error, off),
+     and the level of Spring's bean creation messages with -Dspring.log.level -->
 <Configuration status="warn">
     <Appenders>
         <Console name="Console" target="SYSTEM_OUT">
@@ -8,6 +9,9 @@
     </Appenders>
     <Loggers>
         <Logger name="patmal.workshops.student.impl" level="${sys:workshop.log.level:-info}"/>
+        <!-- Spring logs every bean it creates at debug level -->
+        <Logger name="org.springframework.beans.factory.support.DefaultListableBeanFactory"
+                level="${sys:spring.log.level:-debug}"/>
         <Root level="warn">
             <AppenderRef ref="Console"/>
         </Root>

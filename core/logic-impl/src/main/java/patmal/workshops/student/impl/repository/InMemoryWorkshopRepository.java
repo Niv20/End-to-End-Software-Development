@@ -5,6 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.stereotype.Repository;
+
 import patmal.workshops.student.impl.model.InstructorImpl;
 import patmal.workshops.student.impl.model.StudentImpl;
 import patmal.workshops.student.impl.model.TeamImpl;
@@ -13,7 +15,8 @@ import patmal.workshops.student.impl.model.WorkshopImpl;
 /**
  * Keeps the data in maps, as long as the program runs.
  */
-public class InMemoryWorkshopRepository implements WorkshopRepository {
+@Repository
+class InMemoryWorkshopRepository implements WorkshopRepository {
 
     // LinkedHashMap keeps the objects in the order they were saved
     private final Map<String, InstructorImpl> instructors = new LinkedHashMap<>();

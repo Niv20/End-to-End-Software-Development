@@ -16,6 +16,8 @@ import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import patmal.workshops.api.model.Student;
 
@@ -24,6 +26,7 @@ import patmal.workshops.api.model.Student;
  * Every line is created by the StudentManager, so the same rules apply. The import stops at the
  * first rejected line; the students of the lines before it stay registered.
  */
+@Component
 class CsvImportManager {
 
     private static final Logger log = LogManager.getLogger(CsvImportManager.class);
@@ -38,6 +41,7 @@ class CsvImportManager {
 
     private final StudentManager studentManager;
 
+    @Autowired
     CsvImportManager(StudentManager studentManager) {
         this.studentManager = studentManager;
     }

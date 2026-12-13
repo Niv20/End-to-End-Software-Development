@@ -12,16 +12,17 @@ import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import patmal.workshops.api.logic.WorkshopSystem;
 import patmal.workshops.api.model.Instructor;
 import patmal.workshops.api.model.Student;
 import patmal.workshops.api.model.Workshop;
-import patmal.workshops.student.impl.logic.WorkshopSystemImpl;
+import patmal.workshops.student.impl.config.WorkshopSystemConfig;
 
 /**
- * workshop-cli: fills a WorkshopSystem with demo data and exports it to JSON files
- * in the current folder.
+ * workshop-cli: starts the Spring container, fills the WorkshopSystem with demo data and exports
+ * it to JSON files in the current folder.
  * <p>
  * Usage: {@code java -jar workshop-cli.jar [students.csv]}. Without an argument the students
  * are taken from the students.csv file inside the jar.
@@ -38,18 +39,22 @@ public class Main {
             log.error("Usage: java -jar workshop-cli.jar [students.csv]");
             System.exit(1);
         }
-        try {
-            WorkshopSystem system = new WorkshopSystemImpl();
-            List<Student> students = args.length == 1
-                    ? system.importStudentDataFromFile(new File(args[0]))
-                    : importBundledStudents(system);
-            List<Workshop> workshops = createInstructorsAndWorkshops(system);
-            createTeams(system, workshops, students);
-            exportAll(system);
+        // The container is closed at the end, also when something fails
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(WorkshopSystemConfig.class)) {
+            run(context.getBean(WorkshopSystem.class), args);
         } catch (RuntimeException e) {
             log.error("The application stopped: {}", e.getMessage());
             System.exit(1);
         }
+    }
+
+    private static void run(WorkshopSystem system, String[] args) {
+        List<Student> students = args.length == 1
+                ? system.importStudentDataFromFile(new File(args[0]))
+                : importBundledStudents(system);
+        List<Workshop> workshops = createInstructorsAndWorkshops(system);
+        createTeams(system, workshops, students);
+        exportAll(system);
     }
 
     // importStudentDataFromFile needs a real file, so the file in the jar is copied to a temporary file

@@ -26,6 +26,12 @@
             <artifactId>logic</artifactId>
         </dependency>
 
+        <!-- Main starts the container itself -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-api</artifactId>
@@ -112,8 +118,10 @@
                             <executable>${java.home}/bin/java</executable>
                             <classpathScope>test</classpathScope>
                             <arguments>
-                                <!-- the tester makes many invalid calls on purpose, so only errors are logged -->
+                                <!-- the tester makes many invalid calls on purpose and creates many containers,
+                                     so only errors are logged -->
                                 <argument>-Dworkshop.log.level=error</argument>
+                                <argument>-Dspring.log.level=error</argument>
                                 <argument>-classpath</argument>
                                 <classpath/>
                                 <argument>patmal.workshops.main.Main</argument>

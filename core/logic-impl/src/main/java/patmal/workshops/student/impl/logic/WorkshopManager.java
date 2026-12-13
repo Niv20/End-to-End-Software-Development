@@ -5,17 +5,21 @@ import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import patmal.workshops.api.model.Workshop;
 import patmal.workshops.student.impl.model.WorkshopImpl;
 import patmal.workshops.student.impl.repository.WorkshopRepository;
 
+@Component
 class WorkshopManager {
 
     private static final Logger log = LogManager.getLogger(WorkshopManager.class);
 
     private final WorkshopRepository repository;
 
+    @Autowired
     WorkshopManager(WorkshopRepository repository) {
         this.repository = repository;
     }
