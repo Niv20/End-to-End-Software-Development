@@ -35,6 +35,7 @@ class TeamManager {
     TeamImpl create(String name, Workshop workshop, List<String> members) {
         try {
             WorkshopImpl teamWorkshop = workshopManager.find(workshop);
+            checkHasInstructor(teamWorkshop);
             checkNewName(name);
             List<StudentImpl> students = findMembers(members);
             TeamImpl team = saveTeam(name, teamWorkshop, students);
@@ -84,6 +85,12 @@ class TeamManager {
             result.addAll(getStudentsOfWorkshop(workshop.getId()));
         }
         return result;
+    }
+
+    private void checkHasInstructor(WorkshopImpl workshop) {
+        if (workshop.getInstructor() == null) {
+            throw new IllegalArgumentException("Workshop " + workshop.getId() + " has no instructor yet");
+        }
     }
 
     private void checkNewName(String name) {
