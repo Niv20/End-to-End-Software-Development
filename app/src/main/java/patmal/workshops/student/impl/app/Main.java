@@ -12,6 +12,7 @@ import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.springframework.beans.BeansException;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import patmal.workshops.api.logic.WorkshopSystem;
@@ -42,6 +43,10 @@ public class Main {
         // The container is closed at the end, also when something fails
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(WorkshopSystemConfig.class)) {
             run(context.getBean(WorkshopSystem.class), args);
+        } catch (BeansException e) {
+            // The container did not start. Spring wraps the reason, for example settings that make no sense.
+            log.error("The system could not be created: {}", e.getMostSpecificCause().getMessage());
+            System.exit(1);
         } catch (RuntimeException e) {
             log.error("The application stopped: {}", e.getMessage());
             System.exit(1);
