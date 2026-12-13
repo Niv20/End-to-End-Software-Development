@@ -81,6 +81,12 @@
                                         <exclude>META-INF/versions/*/module-info.class</exclude>
                                         <exclude>META-INF/MANIFEST.MF</exclude>
                                         <exclude>META-INF/DEPENDENCIES</exclude>
+                                        <!-- Spring's files for XML configuration, IDE tools and ahead-of-time
+                                             compilation: we configure Spring with a Java class and use none of them -->
+                                        <exclude>META-INF/spring.handlers</exclude>
+                                        <exclude>META-INF/spring.schemas</exclude>
+                                        <exclude>META-INF/spring.tooling</exclude>
+                                        <exclude>META-INF/spring/aot.factories</exclude>
                                     </excludes>
                                 </filter>
                             </filters>

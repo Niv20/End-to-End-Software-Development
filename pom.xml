@@ -27,6 +27,8 @@
         <workshop.tester.version>2.0</workshop.tester.version>
 
         <!-- libraries -->
+        <spring.version>6.2.19</spring.version>
+        <jakarta.annotation-api.version>2.1.1</jakarta.annotation-api.version>
         <log4j.version>2.26.1</log4j.version>
         <jackson.version>2.23.0</jackson.version>
         <commons-validator.version>1.11.0</commons-validator.version>
@@ -70,6 +72,18 @@
             </dependency>
 
             <!-- third-party libraries -->
+            <dependency>
+                <groupId>org.springframework</groupId>
+                <artifactId>spring-framework-bom</artifactId>
+                <version>${spring.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>jakarta.annotation</groupId>
+                <artifactId>jakarta.annotation-api</artifactId>
+                <version>${jakarta.annotation-api.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.apache.logging.log4j</groupId>
                 <artifactId>log4j-bom</artifactId>
