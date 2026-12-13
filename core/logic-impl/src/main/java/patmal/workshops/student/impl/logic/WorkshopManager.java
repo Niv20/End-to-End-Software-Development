@@ -3,11 +3,16 @@ package patmal.workshops.student.impl.logic;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import patmal.workshops.api.model.Workshop;
 import patmal.workshops.student.impl.model.WorkshopImpl;
 import patmal.workshops.student.impl.repository.WorkshopRepository;
 
 class WorkshopManager {
+
+    private static final Logger log = LogManager.getLogger(WorkshopManager.class);
 
     private final WorkshopRepository repository;
 
@@ -16,15 +21,16 @@ class WorkshopManager {
     }
 
     WorkshopImpl create(String name, String description) {
-        Checks.requireText(name, "workshop name");
-        for (WorkshopImpl existing : repository.findAllWorkshops()) {
-            if (Checks.sameText(existing.getName(), name)) {
-                throw new IllegalArgumentException("A workshop named " + existing.getName() + " already exists");
-            }
+        try {
+            checkNewName(name);
+            WorkshopImpl workshop = new WorkshopImpl(repository.nextWorkshopId(), name, description);
+            repository.saveWorkshop(workshop);
+            log.info("Created workshop {} ({})", workshop.getId(), name);
+            return workshop;
+        } catch (IllegalArgumentException e) {
+            log.warn("Workshop {} was not created: {}", name, e.getMessage());
+            throw e;
         }
-        WorkshopImpl workshop = new WorkshopImpl(repository.nextWorkshopId(), name, description);
-        repository.saveWorkshop(workshop);
-        return workshop;
     }
 
     WorkshopImpl get(Integer id) {
@@ -45,5 +51,14 @@ class WorkshopManager {
             throw new IllegalArgumentException("There is no workshop with id " + workshop.getId());
         }
         return found;
+    }
+
+    private void checkNewName(String name) {
+        Checks.requireText(name, "workshop name");
+        for (WorkshopImpl existing : repository.findAllWorkshops()) {
+            if (Checks.sameText(existing.getName(), name)) {
+                throw new IllegalArgumentException("A workshop named " + existing.getName() + " already exists");
+            }
+        }
     }
 }

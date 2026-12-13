@@ -3,27 +3,40 @@ package patmal.workshops.student.impl.logic;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import patmal.workshops.api.model.Instructor;
+import patmal.workshops.api.model.Workshop;
 import patmal.workshops.student.impl.model.InstructorImpl;
 import patmal.workshops.student.impl.model.WorkshopImpl;
 import patmal.workshops.student.impl.repository.WorkshopRepository;
 
 class InstructorManager {
 
-    private final WorkshopRepository repository;
+    private static final Logger log = LogManager.getLogger(InstructorManager.class);
 
-    InstructorManager(WorkshopRepository repository) {
+    private final WorkshopRepository repository;
+    private final PersonValidator personValidator;
+    private final WorkshopManager workshopManager;
+
+    InstructorManager(WorkshopRepository repository, PersonValidator personValidator, WorkshopManager workshopManager) {
         this.repository = repository;
+        this.personValidator = personValidator;
+        this.workshopManager = workshopManager;
     }
 
     InstructorImpl create(String id, String name, String email) {
-        InstructorImpl instructor = new InstructorImpl(id, name, email);
-        repository.saveInstructor(instructor);
-        return instructor;
-    }
-
-    boolean exists(String id) {
-        return repository.findInstructor(id) != null;
+        try {
+            personValidator.checkNewPerson(id, name, email);
+            InstructorImpl instructor = new InstructorImpl(id, name, email);
+            repository.saveInstructor(instructor);
+            log.info("Created instructor {} ({})", id, name);
+            return instructor;
+        } catch (IllegalArgumentException e) {
+            log.warn("Instructor {} was not created: {}", id, e.getMessage());
+            throw e;
+        }
     }
 
     InstructorImpl get(String id) {
@@ -34,8 +47,20 @@ class InstructorManager {
         return new ArrayList<>(repository.findAllInstructors());
     }
 
+    void assignWorkshop(Instructor instructor, Workshop workshop) {
+        try {
+            InstructorImpl newInstructor = find(instructor);
+            WorkshopImpl workshopToAssign = workshopManager.find(workshop);
+            assign(newInstructor, workshopToAssign);
+            log.info("Workshop {} is taught by instructor {}", workshopToAssign.getId(), newInstructor.getId());
+        } catch (IllegalArgumentException e) {
+            log.warn("Workshop was not associated with an instructor: {}", e.getMessage());
+            throw e;
+        }
+    }
+
     // Finds our own object with the same id, so that we can update it
-    InstructorImpl find(Instructor instructor) {
+    private InstructorImpl find(Instructor instructor) {
         if (instructor == null) {
             throw new IllegalArgumentException("The instructor must not be null");
         }
@@ -46,7 +71,7 @@ class InstructorManager {
         return found;
     }
 
-    void assignWorkshop(InstructorImpl instructor, WorkshopImpl workshop) {
+    private void assign(InstructorImpl instructor, WorkshopImpl workshop) {
         Instructor previousInstructor = workshop.getInstructor();
         // Already associated with this instructor - nothing to change
         // (otherwise the workshop would move to the end of the instructor's list)

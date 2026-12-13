@@ -3,8 +3,13 @@ package patmal.workshops.student.impl.logic;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import patmal.workshops.api.model.Student;
 import patmal.workshops.api.model.Team;
+import patmal.workshops.api.model.Workshop;
+import patmal.workshops.student.impl.model.InstructorImpl;
 import patmal.workshops.student.impl.model.StudentImpl;
 import patmal.workshops.student.impl.model.TeamImpl;
 import patmal.workshops.student.impl.model.WorkshopImpl;
@@ -12,29 +17,30 @@ import patmal.workshops.student.impl.repository.WorkshopRepository;
 
 class TeamManager {
 
-    private final WorkshopRepository repository;
+    private static final Logger log = LogManager.getLogger(TeamManager.class);
 
-    TeamManager(WorkshopRepository repository) {
+    private final WorkshopRepository repository;
+    private final WorkshopManager workshopManager;
+
+    TeamManager(WorkshopRepository repository, WorkshopManager workshopManager) {
         this.repository = repository;
+        this.workshopManager = workshopManager;
     }
 
-    TeamImpl create(String name, WorkshopImpl workshop, List<String> members) {
-        Checks.requireText(name, "team name");
-        for (TeamImpl existing : repository.findAllTeams()) {
-            if (Checks.sameText(existing.getName(), name)) {
-                throw new IllegalArgumentException("A team named " + existing.getName() + " already exists");
-            }
+    // All the rules are checked first. Nothing is changed until we know that the whole team is valid.
+    TeamImpl create(String name, Workshop workshop, List<String> members) {
+        try {
+            WorkshopImpl teamWorkshop = workshopManager.find(workshop);
+            checkNewName(name);
+            List<StudentImpl> students = findMembers(members);
+            TeamImpl team = saveTeam(name, teamWorkshop, students);
+            log.info("Created team {} ({}) in workshop {} with students {}",
+                    team.getId(), name, teamWorkshop.getId(), members);
+            return team;
+        } catch (IllegalArgumentException e) {
+            log.warn("Team {} was not created: {}", name, e.getMessage());
+            throw e;
         }
-        List<StudentImpl> teamStudents = findMembers(members);
-
-        // The team is valid - create it and update both sides of the relation
-        TeamImpl team = new TeamImpl(repository.nextTeamId(), name, workshop);
-        for (StudentImpl student : teamStudents) {
-            team.addStudent(student);
-            student.setTeam(team);
-        }
-        repository.saveTeam(team);
-        return team;
     }
 
     TeamImpl get(Integer id) {
@@ -63,12 +69,33 @@ class TeamManager {
         return result;
     }
 
-    // Checks all the members first. Nothing is changed until we know that the whole team is valid.
+    // The students of all the workshops of the instructor
+    List<Student> getStudentsOfInstructor(String instructorId) {
+        List<Student> result = new ArrayList<>();
+        InstructorImpl instructor = repository.findInstructor(instructorId);
+        if (instructor == null) {
+            return result;
+        }
+        for (Workshop workshop : instructor.getWorkshops()) {
+            result.addAll(getStudentsOfWorkshop(workshop.getId()));
+        }
+        return result;
+    }
+
+    private void checkNewName(String name) {
+        Checks.requireText(name, "team name");
+        for (TeamImpl existing : repository.findAllTeams()) {
+            if (Checks.sameText(existing.getName(), name)) {
+                throw new IllegalArgumentException("A team named " + existing.getName() + " already exists");
+            }
+        }
+    }
+
     private List<StudentImpl> findMembers(List<String> members) {
         if (members == null || members.isEmpty()) {
             throw new IllegalArgumentException("A team must have at least one member");
         }
-        List<StudentImpl> teamStudents = new ArrayList<>();
+        List<StudentImpl> students = new ArrayList<>();
         for (String studentId : members) {
             StudentImpl student = repository.findStudent(studentId);
             if (student == null) {
@@ -77,11 +104,22 @@ class TeamManager {
             if (student.hasTeam()) {
                 throw new IllegalArgumentException("Student " + studentId + " is already in team " + student.getTeamName());
             }
-            if (teamStudents.contains(student)) {
+            if (students.contains(student)) {
                 throw new IllegalArgumentException("Student " + studentId + " is listed more than once");
             }
-            teamStudents.add(student);
+            students.add(student);
         }
-        return teamStudents;
+        return students;
+    }
+
+    // The team is valid, so only now it takes an id. Both sides of the relation are updated.
+    private TeamImpl saveTeam(String name, WorkshopImpl workshop, List<StudentImpl> students) {
+        TeamImpl team = new TeamImpl(repository.nextTeamId(), name, workshop);
+        for (StudentImpl student : students) {
+            team.addStudent(student);
+            student.setTeam(team);
+        }
+        repository.saveTeam(team);
+        return team;
     }
 }
